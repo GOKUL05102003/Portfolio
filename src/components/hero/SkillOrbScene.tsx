@@ -35,29 +35,23 @@ const POS: Record<SkillId, Vector3> = Object.fromEntries(
 
 /* Scales the whole orbit to the canvas size, reserving room for the
    label cards so they never leave the canvas or clip at any edge. */
-function CameraFit({ isMobile }: { isMobile: boolean }) {
+function CameraFit() {
   const { size, camera } = useThree();
   useEffect(() => {
     if (!size.width || !size.height) return;
-    if (isMobile) {
-      const pxPerUnit = Math.max(size.width / (SHELL * 2.3), 26);
-      const worldH = size.height / pxPerUnit;
-      const fov = (camera as PerspectiveCamera).fov;
-      camera.position.z = Math.max(worldH / 2 / Math.tan(MathUtils.degToRad(fov / 2)), 7.2);
-      camera.position.y = 0.2;
-      camera.updateProjectionMatrix();
-      return;
-    }
     camera.position.y = 0;
-    const labelHalf = size.width < 480 ? 65 : 85; // half the widest label card, px
-    const byWidth = (size.width / 2 - labelHalf - 12) / (SHELL * 1.04);
-    const byHeight = (size.height / 2 - 12) / (SHELL * 0.94);
+    const isSmall = size.width < 520;
+    const labelHalf = isSmall ? 58 : size.width < 640 ? 68 : 85; // half the widest label card, px
+    const pad = isSmall ? 8 : 12;
+    const byWidth = (size.width / 2 - labelHalf - pad) / (SHELL * 1.04);
+    const byHeight = (size.height / 2 - pad) / (SHELL * 0.94);
     const pxPerUnit = Math.max(Math.min(byWidth, byHeight), 24);
     const worldH = size.height / pxPerUnit;
     const fov = (camera as PerspectiveCamera).fov;
-    camera.position.z = (worldH / 2 / Math.tan(MathUtils.degToRad(fov / 2))) * 0.85;
+    const zoom = isSmall ? 0.92 : 0.85;
+    camera.position.z = (worldH / 2 / Math.tan(MathUtils.degToRad(fov / 2))) * zoom;
     camera.updateProjectionMatrix();
-  }, [size.width, size.height, camera, isMobile]);
+  }, [size.width, size.height, camera]);
   return null;
 }
 
@@ -69,7 +63,7 @@ function Core({
   glow: RefObject<ComponentRef<typeof MeshDistortMaterial> | null>;
   compact: boolean;
 }) {
-  const count = compact ? 1800 : 3200;
+  const count = compact ? 2600 : 3200;
   const pts = useMemo(() => {
     const a = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
@@ -512,17 +506,17 @@ export default function SkillOrbScene({
   return (
     <Canvas
       camera={{ position: [0, 0, 8.2], fov: 44 }}
-      dpr={scene.isMobile ? [1, 1.25] : [1, 1.75]}
+      dpr={scene.isMobile ? [1, 1.5] : [1, 1.75]}
       frameloop={running ? "always" : "never"}
       resize={{ offsetSize: true, scroll: false }}
       style={{
         width: "100%",
         height: "100%",
-        overflow: scene.isMobile ? "hidden" : "visible",
-        touchAction: "none",
+        overflow: "visible",
+        touchAction: scene.isMobile ? "pan-y" : "none",
       }}
     >
-      <CameraFit isMobile={scene.isMobile} />
+      <CameraFit />
       <Scene {...scene} />
       <Monitor compact={scene.isMobile} onReady={onReady} onFailure={onFailure} />
     </Canvas>

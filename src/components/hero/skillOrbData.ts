@@ -27,7 +27,7 @@ export const DATA: Record<SkillId, SkillNodeData> = {
     sub: "React.js, JavaScript",
     text: "I build responsive, high-performance web applications and interactive UI architectures.",
     chips: ["React.js", "FastAPI", "Tailwind CSS", "JavaScript"],
-    used: "Neohorizon Analytics, Portfolio",
+    used: "Portfolio & Web Applications",
   },
   ret: {
     cat: "Intelligence",
@@ -35,7 +35,7 @@ export const DATA: Record<SkillId, SkillNodeData> = {
     sub: "LangChain, ChromaDB",
     text: "I build voice-interactive RAG pipelines to parse, embed, and query complex unstructured documents.",
     chips: ["LangChain", "ChromaDB", "Gemini API", "Vector Search"],
-    used: "PDF RAG Pipeline",
+    used: "Voice-Interactive Document RAG Pipeline",
   },
   api: {
     cat: "Services",

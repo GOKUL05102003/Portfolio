@@ -1,4 +1,4 @@
-import { GraduationCap, Award, Calendar, CheckCircle2, ExternalLink } from "lucide-react";
+import { GraduationCap, Award, CheckCircle2, ExternalLink } from "lucide-react";
 import { EDUCATION, CERTIFICATES } from "../data/portfolioData";
 
 export function EducationCertificates() {
@@ -36,7 +36,7 @@ export function EducationCertificates() {
               {EDUCATION.map((edu, idx) => (
                 <div
                   key={idx}
-                  className="relative overflow-hidden p-6 rounded-2xl bg-[#08131F]/90 border border-[#00E5D4]/15 hover:border-[#00E5D4]/40 hover:shadow-[0_12px_35px_rgba(0,0,0,0.4)] transition-all duration-300 flex-1 flex flex-col justify-between group"
+                  className="relative overflow-hidden p-6 rounded-2xl bg-[#08131F]/90 border border-[#00E5D4]/15 hover:border-[#00E5D4]/40 hover:shadow-[0_12px_35px_rgba(0,0,0,0.4)] transition-all duration-300 flex-1 flex flex-col justify-center group"
                 >
                   {/* Outlined architectural watermark number (01, 02, 03) */}
                   <span
@@ -51,21 +51,16 @@ export function EducationCertificates() {
                     {String(idx + 1).padStart(2, "0")}
                   </span>
 
-                  <div className="relative z-10 flex items-center justify-between gap-3 mb-2">
-                    <span className="font-mono text-xs text-[#00E5D4] flex items-center gap-1.5 font-medium">
-                      <Calendar size={13} className="text-[#00E5D4]" />
-                      <span>{edu.period}</span>
-                    </span>
-                    <span className="font-mono text-xs font-bold px-3 py-1 rounded-lg bg-[#00E5D4]/10 text-[#00E5D4] border border-[#00E5D4]/25">
-                      {edu.score}
-                    </span>
-                  </div>
-
-                  <div className="relative z-10">
-                    <h4 className="text-lg font-heading font-bold text-[#F1F5F9] group-hover:text-[#00E5D4] transition-colors">
-                      {edu.degree}
-                    </h4>
-                    <p className="editorial-copy text-[13.5px] sm:text-[14.5px] text-[#CBD5E1]/90 mt-1.5 leading-relaxed pr-12">
+                  <div className="relative z-10 flex flex-col gap-2">
+                    <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3">
+                      <h4 className="text-lg font-heading font-bold text-[#F1F5F9] group-hover:text-[#00E5D4] transition-colors leading-snug">
+                        {edu.degree}
+                      </h4>
+                      <span className="font-mono text-xs font-bold px-3 py-1 rounded-lg bg-[#00E5D4]/10 text-[#00E5D4] border border-[#00E5D4]/25 shrink-0 whitespace-nowrap">
+                        {edu.score}
+                      </span>
+                    </div>
+                    <p className="editorial-copy text-[13.5px] sm:text-[14.5px] text-[#CBD5E1]/90 leading-relaxed pr-12 sm:pr-16">
                       {edu.institution}
                     </p>
                   </div>

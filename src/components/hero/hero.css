@@ -891,11 +891,11 @@
   }
 
   .so-wrap {
-    width: min(100%, 680px);
+    width: min(100%, 560px);
     height: auto;
     aspect-ratio: 1 / 1;
     margin: 0 auto;
-    padding: 24px;
+    padding: 0;
   }
 
   .hero .side {
@@ -1226,17 +1226,32 @@
 
 @media (width < 1024px) {
   .skill-orb {
-    width: min(100%, 680px);
-    height: clamp(320px, 62vw, 520px);
-    aspect-ratio: auto;
-    border: 1px solid rgba(0, 229, 212, 0.14);
-    border-radius: 22px;
-    background: radial-gradient(circle at 50% 40%, var(--accent-glow), #050B12 80%);
+    width: min(100%, 560px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border: none;
+    border-radius: 0;
+    background: transparent;
   }
 
   .skill-orb .so-canvas {
-    overflow: hidden;
-    border-radius: inherit;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 639px) {
+  .so-tag {
+    padding: 4px 9px;
+    border-radius: 8px;
+    gap: 1px;
+  }
+
+  .so-tag b {
+    font-size: 10.5px;
+  }
+
+  .so-tag i {
+    font-size: 8.5px;
   }
 }
 

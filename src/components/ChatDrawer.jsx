@@ -463,7 +463,7 @@ export function ChatDrawer({
                     </span>
                   </div>
                   <p className="text-xs text-[#A7B3C2] leading-relaxed">
-                    Specializing in Generative AI, RAG pipelines, and voice workflows (STT/TTS).
+                    Experienced in developing LLM applications, RAG pipelines, voice AI workflows, and MCP server integrations.
                   </p>
                   <div className="pt-1 flex items-center gap-2 text-[10px] font-mono text-[#00E5D4]">
                     <Activity size={12} className="animate-pulse" />

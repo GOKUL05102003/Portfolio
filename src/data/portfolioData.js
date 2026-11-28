@@ -16,7 +16,7 @@ export const PROFILE = {
   linkedin: "https://www.linkedin.com/in/gokulrajakumar/",
   resumeUrl: "https://drive.google.com/file/d/1Mnh4HnoW_59kZV_PLA4BJDWTlc4vGX-S/view?usp=sharing",
   summary:
-    "AI Engineer and CS graduate specializing in Generative AI, RAG pipelines, and voice-driven workflows (STT/TTS). Skilled in Python, LangChain, LangGraph, MCP, and REST APIs, with hands-on experience integrating LLMs and webhooks into scalable CRM automation solutions.",
+    "AI Engineer experienced in developing LLM applications, RAG pipelines, voice AI workflows, and MCP server integrations using Python, LangChain, and REST APIs. Backed by a strong foundation in deep learning and API automation, focused on building clean, production-ready AI solutions.",
   roles: [
     "AI Engineer & Software Developer",
     "Generative AI Specialist",
@@ -28,7 +28,7 @@ export const PROJECTS = [
   {
     id: "pdf-rag",
     number: "01",
-    title: "PDF RAG Pipeline",
+    title: "Voice-Interactive Document RAG Pipeline",
     badge: "Voice-Interactive RAG",
     category: "VOICE RAG & SEMANTIC RETRIEVAL",
     tagline: "Voice-interactive document synthesis with vector semantic search",
@@ -77,48 +77,34 @@ export const PROJECTS = [
 
 export const INTERNSHIPS = [
   {
-    role: "AI Engineer Intern",
+    role: "AI Engineer",
     company: "Dakini AI",
     period: "October 2026 – Present",
     current: true,
     location: "Chennai, India",
     responsibilities: [
       "Engineered AI-driven voice workflows integrating Speech-to-Text (STT) and Text-to-Speech (TTS) pipelines with CRM systems to automate real-time customer interactions and lead management.",
-      "Developed automated webhook subscriptions, Meta Graph API integrations, and MCP server tooling to synchronize multi-channel conversational data directly into CRM workflows."
+      "Developed automated webhook subscriptions, Meta Graph API integrations, and Model Context Protocol (MCP) server tooling to synchronize multi-channel conversational data directly into CRM workflows.",
+      "Created the My Team multi-user workflow allowing Admins to add or remove members, monitor team AI agents and safely transfer Admin access."
     ],
     tech: ["Python", "STT", "TTS", "CRM Integration", "Webhooks", "Meta Graph API", "MCP"]
-  },
-  {
-    role: "Software Engineer Intern",
-    company: "Neohorizon Analytics Private Limited",
-    period: "June 2023 – July 2023",
-    current: false,
-    location: "Chennai, India",
-    responsibilities: [
-      "Engineered responsive and interactive user interface components using React.js, translating design specifications into functional web features.",
-      "Developed and optimized automated Python scripts to streamline data processing workflows and fundamental programming logic."
-    ],
-    tech: ["React.js", "Python", "JavaScript", "HTML", "CSS"]
   }
 ];
 
 export const EDUCATION = [
   {
-    degree: "B.E., Computer Science and Engineering",
+    degree: "B.E. in Computer Science and Engineering",
     institution: "University College of Engineering Villupuram",
-    period: "2021 – 2025",
     score: "CGPA: 8.14"
   },
   {
-    degree: "HSC (Higher Secondary Certificate)",
-    institution: "Aditya's Vivekananda Matric Higher Secondary School Villupuram",
-    period: "2021",
+    degree: "Higher Secondary Certificate (HSC)",
+    institution: "Aditya Vivekananda Matric Hr Sec School, Villupuram",
     score: "Percentage: 93%"
   },
   {
-    degree: "SSLC (Secondary School Leaving Certificate)",
-    institution: "Aditya's Vivekananda Matric Higher Secondary School Villupuram",
-    period: "2019",
+    degree: "Secondary School Leaving Certificate (SSLC)",
+    institution: "Aditya Vivekananda Matric Hr Sec School, Villupuram",
     score: "Percentage: 93%"
   }
 ];
@@ -349,7 +335,7 @@ export const SKILL_CATEGORIES = [
 // Predefined QA & Knowledge Base for Chatbot
 export const PREDEFINED_QA = {
   "About Gokul?":
-    "Gokul R is an AI Engineer and CS graduate from Chennai specializing in Generative AI, RAG pipelines, Voice AI workflows (STT/TTS), and MCP server integrations using Python, LangChain, and REST APIs.",
+    "Gokul R is an AI Engineer from Chennai experienced in developing LLM applications, RAG pipelines, voice AI workflows, and MCP server integrations using Python, LangChain, and REST APIs. Backed by a strong foundation in deep learning and API automation, he is focused on building clean, production-ready AI solutions.",
 
   "Resume?":
     "You can view or download Gokul's latest resume here:\n" +
@@ -364,29 +350,30 @@ export const PREDEFINED_QA = {
     "Gokul's technical skill set:\n" +
     "• Programming Languages: Python, Java, JavaScript, C\n" +
     "• Artificial Intelligence: Machine Learning, Deep Learning, Generative AI, LLMs, AI Agents, Prompt Engineering, RAG, LangChain, LangGraph, MCP, Hugging Face\n" +
-    "• Web Technologies & APIs: FastAPI, REST APIs, React.js, HTML, CSS, .NET\n" +
+    "• Web Technologies & APIs: FastAPI, .NET, REST APIs, React.js, HTML, CSS\n" +
     "• Databases & Vector Stores: MySQL, ChromaDB\n" +
     "• Tools & Version Control: Git, GitHub",
 
   "Internships?":
-    "Gokul's experience:\n" +
-    "• Dakini AI — AI Engineer Intern (Oct 2026 – Present): Engineered AI voice workflows (STT/TTS) integrated with CRM systems, automated webhooks, Meta Graph API, and MCP server tooling.\n" +
-    "• Neohorizon Analytics Pvt Ltd, Chennai — Software Engineer Intern (Jun–Jul 2023): Built responsive React.js UI components and automated Python data-processing scripts.",
+    "Dakini AI — AI Engineer (October 2026 – Present):\n" +
+    "• Engineered AI-driven voice workflows integrating Speech-to-Text (STT) and Text-to-Speech (TTS) pipelines with CRM systems to automate real-time customer interactions and lead management.\n" +
+    "• Developed automated webhook subscriptions, Meta Graph API integrations, and Model Context Protocol (MCP) server tooling to synchronize multi-channel conversational data directly into CRM workflows.\n" +
+    "• Created the My Team multi-user workflow allowing Admins to add or remove members, monitor team AI agents and safely transfer Admin access.",
 
   "AI & Voice AI experience?":
-    "• Voice AI & CRM: Built real-time STT/TTS voice workflows synced with CRM systems using webhooks, Meta Graph API, and MCP servers at Dakini AI.\n" +
-    "• RAG & LLMs: Created a voice-interactive PDF RAG pipeline using LangChain, Gemini API, and ChromaDB.\n" +
-    "• Deep Learning: Achieved 96% accuracy classifying Hypertensive Retinopathy with PyTorch and EfficientNet-B7.",
+    "• Dakini AI (AI Engineer): Engineered AI-driven voice workflows integrating Speech-to-Text (STT) and Text-to-Speech (TTS) pipelines with CRM systems, developed automated webhook subscriptions, Meta Graph API integrations, and Model Context Protocol (MCP) server tooling, and created the My Team multi-user workflow.\n" +
+    "• Voice-Interactive Document RAG Pipeline: Built a voice-interactive Retrieval-Augmented Generation (RAG) pipeline combining Speech-to-Text (STT), LLM reasoning, and Text-to-Speech (TTS) to query PDF documents conversationally using PyPDF, LangChain, ChromaDB, and Google's Gemini API.\n" +
+    "• Hypertensive Retinopathy Classification: Architected an automated deep learning pipeline using PyTorch and EfficientNet-B7 with OpenCV image preprocessing, data augmentation, and transfer learning fine-tuning to achieve 96% classification accuracy.",
 
   "Projects?":
-    "1. PDF RAG Pipeline (Voice STT–LLM–TTS): [https://github.com/GOKUL05102003/PDF_RAG_Pipeline](https://github.com/GOKUL05102003/PDF_RAG_Pipeline)\n" +
+    "1. Voice-Interactive Document RAG Pipeline (Voice STT–LLM–TTS): [https://github.com/GOKUL05102003/PDF_RAG_Pipeline](https://github.com/GOKUL05102003/PDF_RAG_Pipeline)\n" +
     "2. Hypertensive Retinopathy Classification (96% accuracy): [https://github.com/GOKUL05102003/Classification-of-Hypertensive-Retinopathy](https://github.com/GOKUL05102003/Classification-of-Hypertensive-Retinopathy)\n" +
     "3. Chatbot for E-commerce Website (PyTorch & NLTK): [https://github.com/GOKUL05102003/Chatbot-for-E-commerce-Website](https://github.com/GOKUL05102003/Chatbot-for-E-commerce-Website)",
 
   "Educational details?":
-    "• B.E. CSE (2021–2025): University College of Engineering Villupuram — CGPA: 8.14\n" +
-    "• HSC (2021): Aditya's Vivekananda Matric Hr Sec School, Villupuram — 93%\n" +
-    "• SSLC (2019): Aditya's Vivekananda Matric Hr Sec School, Villupuram — 93%",
+    "• B.E. in Computer Science and Engineering: University College of Engineering Villupuram — CGPA: 8.14\n" +
+    "• Higher Secondary Certificate (HSC): Aditya Vivekananda Matric Hr Sec School, Villupuram — Percentage: 93%\n" +
+    "• Secondary School Leaving Certificate (SSLC): Aditya Vivekananda Matric Hr Sec School, Villupuram — Percentage: 93%",
 
   "Certifications?":
     "• Artificial Intelligence — TCS iON\n" +
@@ -410,24 +397,28 @@ Email: gokul05102003@gmail.com | Phone: +91 6380802728
 Resume: ${PROFILE.resumeUrl}
 GitHub: https://github.com/GOKUL05102003
 LinkedIn: https://www.linkedin.com/in/gokulrajakumar/
-Summary: Gokul R is an AI Engineer and CS graduate from Chennai specializing in Generative AI, RAG pipelines, Voice AI workflows (STT/TTS), and MCP server integrations using Python, LangChain, and REST APIs.
+Summary: ${PROFILE.summary}
 Education:
-1. B.E. CSE (2021-2025): University College of Engineering Villupuram - CGPA: 8.14
-2. HSC (2021): Aditya's Vivekananda Matric Hr Sec School, Villupuram - 93%
-3. SSLC (2019): Aditya's Vivekananda Matric Hr Sec School, Villupuram - 93%
+1. B.E. in Computer Science and Engineering: University College of Engineering Villupuram - CGPA: 8.14
+2. Higher Secondary Certificate (HSC): Aditya Vivekananda Matric Hr Sec School, Villupuram - Percentage: 93%
+3. Secondary School Leaving Certificate (SSLC): Aditya Vivekananda Matric Hr Sec School, Villupuram - Percentage: 93%
 Skills:
 - Programming Languages: Python, Java, JavaScript, C
 - Artificial Intelligence: Machine Learning, Deep Learning, Generative AI, LLMs, AI Agents, Prompt Engineering, RAG, LangChain, LangGraph, MCP, Hugging Face
-- Web Technologies & APIs: FastAPI, REST APIs, React.js, HTML, CSS, .NET
+- Web Technologies & APIs: FastAPI, .NET, REST APIs, React.js, HTML, CSS
 - Databases & Vector Stores: MySQL, ChromaDB
 - Tools & Version Control: Git, GitHub
 Projects:
-1. PDF RAG Pipeline (Voice STT-LLM-TTS): https://github.com/GOKUL05102003/PDF_RAG_Pipeline
+1. Voice-Interactive Document RAG Pipeline (Voice STT-LLM-TTS): https://github.com/GOKUL05102003/PDF_RAG_Pipeline
+   - Built a voice-interactive Retrieval-Augmented Generation (RAG) pipeline combining Speech-to-Text (STT), LLM reasoning, and Text-to-Speech (TTS) to query PDF documents conversationally using PyPDF, LangChain, ChromaDB, and Google's Gemini API.
 2. Hypertensive Retinopathy Classification (96% accuracy, PyTorch & EfficientNet-B7): https://github.com/GOKUL05102003/Classification-of-Hypertensive-Retinopathy
+   - Architected an automated deep learning pipeline using PyTorch and EfficientNet-B7 with OpenCV image preprocessing, data augmentation, and transfer learning fine-tuning to achieve 96% classification accuracy across five clinical severity stages.
 3. Chatbot for E-commerce Website (PyTorch & NLTK): https://github.com/GOKUL05102003/Chatbot-for-E-commerce-Website
-Internships:
-- Dakini AI - AI Engineer Intern (Oct 2026 - Present): Engineered AI voice workflows (STT/TTS) integrated with CRM systems, automated webhooks, Meta Graph API, and MCP server tooling.
-- Neohorizon Analytics Pvt Ltd, Chennai - Software Engineer Intern (Jun-Jul 2023): Built responsive React.js UI components and automated Python data-processing scripts.
+Internship:
+- Dakini AI - AI Engineer (October 2026 – Present):
+  * Engineered AI-driven voice workflows integrating Speech-to-Text (STT) and Text-to-Speech (TTS) pipelines with CRM systems to automate real-time customer interactions and lead management.
+  * Developed automated webhook subscriptions, Meta Graph API integrations, and Model Context Protocol (MCP) server tooling to synchronize multi-channel conversational data directly into CRM workflows.
+  * Created the My Team multi-user workflow allowing Admins to add or remove members, monitor team AI agents and safely transfer Admin access.
 Certifications:
 - Artificial Intelligence: TCS iON
 - Python: Skillup
@@ -535,8 +526,9 @@ export function matchPredefinedAnswer(query) {
     q.includes("intership") ||
     q.includes("experience") ||
     q.includes("internship") ||
-    q.includes("neohorizon") ||
-    q.includes("dakini")
+    q.includes("dakini") ||
+    q.includes("my team") ||
+    q.includes("lead management")
   ) {
     return PREDEFINED_QA["Internships?"];
   }
@@ -544,6 +536,7 @@ export function matchPredefinedAnswer(query) {
     q.includes("project") ||
     hasWord(q, "rag") ||
     q.includes("projects") ||
+    q.includes("document rag") ||
     q.includes("chatbot") ||
     q.includes("retinopathy")
   ) {

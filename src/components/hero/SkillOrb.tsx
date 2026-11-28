@@ -48,7 +48,7 @@ export function SkillOrb({
   const ref = useRef<HTMLDivElement>(null);
   const labels = useRef<Partial<Record<SkillId, HTMLDivElement>>>({});
   const visible = useVisible(ref);
-  const compact = useMediaQuery("(width < 1024px), (pointer: coarse)");
+  const compact = useMediaQuery("(width < 1024px)");
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [loaded, setLoaded] = useState(false);
   const [ready, setReady] = useState(false);
@@ -134,7 +134,7 @@ export function SkillOrb({
           </Suspense>
         </SceneBoundary>
       )}
-      {live && !compact && (
+      {live && (
         <div className="skill-orb-labels">
           {ORDER.map((skill) => (
             <div
@@ -150,8 +150,12 @@ export function SkillOrb({
                 className={`so-tag ${skill === active ? "on" : ""}`}
                 aria-pressed={skill === active}
                 onClick={() => setSelected(skill)}
-                onMouseEnter={() => setHovered(skill)}
-                onMouseLeave={() => setHovered(null)}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === "mouse") setHovered(skill);
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType === "mouse") setHovered(null);
+                }}
               >
                 <b>{DATA[skill].label}</b>
                 <i>{DATA[skill].sub}</i>
@@ -160,30 +164,6 @@ export function SkillOrb({
           ))}
         </div>
       )}
-      <div className="so-mobile-dock skill-orb-dock">
-        <div className="so-dock-content">
-          <div className="so-dock-header">
-            <span className="so-dock-cat">{DATA[active].cat}</span>
-            <span className="so-dock-counter">
-              {ORDER.indexOf(active) + 1} / {ORDER.length}
-            </span>
-          </div>
-          <h3 className="so-dock-title">{DATA[active].label}</h3>
-          <span className="so-dock-sub">{DATA[active].sub}</span>
-        </div>
-        <div className="so-dock-dots" role="group" aria-label="Hero skills">
-          {ORDER.map((skill) => (
-            <button
-              key={skill}
-              type="button"
-              aria-pressed={skill === active}
-              aria-label={DATA[skill].label}
-              className={`so-dock-dot ${skill === active ? "on" : ""}`}
-              onClick={() => setSelected(skill)}
-            />
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

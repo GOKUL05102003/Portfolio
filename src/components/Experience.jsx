@@ -90,7 +90,7 @@ export function Experience() {
             Experience
           </h2>
           <p className="editorial-copy mt-3.5 text-[15px] sm:text-[17px] text-[#CBD5E1]/90 leading-[1.72] max-w-[60ch]">
-            Hands-on software and AI engineering across voice pipelines, LLM agent workflows, webhook infrastructure, and full-stack software architectures.
+            Hands-on AI engineering across voice workflows (STT/TTS), multi-user team workflows, webhook infrastructure, and Model Context Protocol (MCP) server tooling.
           </p>
         </div>
 
