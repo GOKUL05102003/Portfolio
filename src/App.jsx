@@ -9,7 +9,9 @@ import { Contact } from "./components/Contact";
 import { Footer } from "./components/Footer";
 import { ChatDrawer } from "./components/ChatDrawer";
 import { PortfolioLoader } from "./components/PortfolioLoader";
-import { PROJECTS, ALL_SKILLS } from "./data/portfolioData";
+import { CommandPalette } from "./components/CommandPalette";
+import { PrecisionCursor } from "./components/PrecisionCursor";
+import { ALL_SKILLS } from "./data/portfolioData";
 
 function preloadImage(src) {
   return new Promise((resolve) => {
@@ -34,40 +36,67 @@ function preloadImage(src) {
 
 export default function App() {
   const [chatOpen, setChatOpen] = useState(false);
-  const [chatOrigin, setChatOrigin] = useState(null);
+  const [pendingChatPrompt, setPendingChatPrompt] = useState(null);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [requestedProjectIndex, setRequestedProjectIndex] = useState(null);
   const [isDarkBottom, setIsDarkBottom] = useState(true);
   const [isAboutSection, setIsAboutSection] = useState(true);
 
-  const openChatFromEvent = useCallback((event) => {
-    const el = event?.currentTarget;
-    if (el && typeof el.getBoundingClientRect === "function") {
-      const r = el.getBoundingClientRect();
-      setChatOrigin({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
-    } else if (event && typeof event.clientX === "number" && event.clientX > 0) {
-      setChatOrigin({ x: event.clientX, y: event.clientY });
-    } else {
-      setChatOrigin(null);
+  const [loadProgress, setLoadProgress] = useState(18);
+  const [loadStatus, setLoadStatus] = useState("Initializing Neural Runtime");
+  const [allAssetsLoaded, setAllAssetsLoaded] = useState(false);
+  const [portfolioReady, setPortfolioReady] = useState(false);
+  const [loaderDismissed, setLoaderDismissed] = useState(false);
+
+  const pageLoadedRef = useRef(false);
+  const fontsLoadedRef = useRef(false);
+  const orbReadyRef = useRef(false);
+  const assetsLoadedRef = useRef(false);
+  const recomputeRef = useRef(null);
+
+  const openChatFromEvent = useCallback((_event, promptText = null) => {
+    if (promptText) {
+      setPendingChatPrompt(promptText);
     }
     setChatOpen(true);
   }, []);
 
-  const [portfolioReady, setPortfolioReady] = useState(false);
-  const [loaderDismissed, setLoaderDismissed] = useState(false);
+  const clearPendingChatPrompt = useCallback(() => {
+    setPendingChatPrompt(null);
+  }, []);
 
-  const orbReadyRef = useRef(false);
-  const assetsReadyRef = useRef(false);
-  const minDelayRef = useRef(false);
+  const clearRequestedProjectIndex = useCallback(() => {
+    setRequestedProjectIndex(null);
+  }, []);
 
   const handleOrbReady = useCallback(() => {
+    if (orbReadyRef.current) return;
     orbReadyRef.current = true;
+    recomputeRef.current?.();
+  }, []);
+
+  const handleLoaderReachedHundred = useCallback(() => {
+    setPortfolioReady(true);
   }, []);
 
   const handleLoaderFinished = useCallback(() => {
     setLoaderDismissed(true);
   }, []);
 
-  // Completely lock scrolling while the full-screen loader is mounted
-  // and ensure reloads always start cleanly at the top (#about) section
+  // Global Cmd/Ctrl + K Command Palette shortcut
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setChatOpen(false);
+        setCmdOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  // Lock scroll cleanly while full-page boot loader is active
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
@@ -102,67 +131,92 @@ export default function App() {
     };
   }, [loaderDismissed]);
 
-  // Fast Token Stream / AI Boot timing (~0.9s boot + ~0.42s G-glide & curtain split < 1.5s total)
+  // Wait genuinely for FULL site load (window load + fonts + ALL skill assets + Hero 3D Core)
+  // PortfolioLoader smoothly enforces >= 1.5s default animation AND 100% completion before opening.
   useEffect(() => {
     let cancelled = false;
 
-    const tryComplete = () => {
+    const recomputeProgress = () => {
       if (cancelled) return;
-      if (orbReadyRef.current && assetsReadyRef.current && minDelayRef.current) {
-        setPortfolioReady(true);
+      let pct = 18;
+      if (pageLoadedRef.current) pct += 24;
+      if (fontsLoadedRef.current) pct += 20;
+      if (assetsLoadedRef.current) pct += 18;
+      if (orbReadyRef.current) pct += 20;
+
+      if (pct >= 100) {
+        setLoadProgress(100);
+        setLoadStatus("System Ready");
+        setAllAssetsLoaded(true);
+      } else {
+        setLoadProgress((prev) => Math.max(prev, Math.min(95, pct)));
+        if (!pageLoadedRef.current) {
+          setLoadStatus("Loading Page & Styles");
+        } else if (!fontsLoadedRef.current) {
+          setLoadStatus("Loading Typography");
+        } else if (!assetsLoadedRef.current) {
+          setLoadStatus("Loading Visual Assets");
+        } else {
+          setLoadStatus("Calibrating Neural Core");
+        }
       }
     };
 
-    const minTimer = window.setTimeout(() => {
-      minDelayRef.current = true;
-      tryComplete();
-    }, 900);
+    recomputeRef.current = recomputeProgress;
 
-    // Guarantee sub-1.5s handoff even on slow third-party CDNs or WebGL warmups
+    // Failsafe cap only if third-party font/icon CDNs fail to resolve offline
     const failSafeTimer = window.setTimeout(() => {
       if (cancelled) return;
+      pageLoadedRef.current = true;
+      fontsLoadedRef.current = true;
+      assetsLoadedRef.current = true;
       orbReadyRef.current = true;
-      assetsReadyRef.current = true;
-      minDelayRef.current = true;
-      tryComplete();
-    }, 1050);
+      recomputeProgress();
+    }, 3500);
 
-    const readyPoll = window.setInterval(tryComplete, 40);
+    async function runFullLoadChecks() {
+      if (document.readyState === "complete") {
+        pageLoadedRef.current = true;
+        recomputeProgress();
+      } else {
+        await Promise.race([
+          new Promise((resolve) => window.addEventListener("load", resolve, { once: true })),
+          new Promise((r) => window.setTimeout(r, 2500)),
+        ]);
+        pageLoadedRef.current = true;
+        recomputeProgress();
+      }
 
-    async function loadCriticalResources() {
-      const waitWindowLoad =
-        document.readyState === "complete"
-          ? Promise.resolve()
-          : new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
+      if (document.fonts?.ready) {
+        await Promise.race([
+          document.fonts.ready.catch(() => {}),
+          new Promise((r) => window.setTimeout(r, 2000)),
+        ]);
+      }
+      fontsLoadedRef.current = true;
+      recomputeProgress();
 
-      const waitFonts = document.fonts?.ready
-        ? Promise.race([document.fonts.ready.catch(() => {}), new Promise((r) => window.setTimeout(r, 450))])
-        : Promise.resolve();
-
-      await Promise.all([waitWindowLoad, waitFonts]);
-      if (cancelled) return;
-
-      // Kick off non-blocking preloads for project screenshots & skill icons
-      Promise.allSettled(PROJECTS.map((project) => preloadImage(project.screenshot)));
-      Promise.allSettled(
-        ALL_SKILLS.map((skill) => (skill.iconUrl ? preloadImage(skill.iconUrl) : Promise.resolve())),
-      );
-
-      assetsReadyRef.current = true;
-      tryComplete();
+      await Promise.race([
+        Promise.allSettled(
+          ALL_SKILLS.map((skill) =>
+            skill.iconUrl ? preloadImage(skill.iconUrl) : Promise.resolve(),
+          ),
+        ),
+        new Promise((r) => window.setTimeout(r, 2500)),
+      ]);
+      assetsLoadedRef.current = true;
+      recomputeProgress();
     }
 
-    loadCriticalResources();
+    runFullLoadChecks();
 
     return () => {
       cancelled = true;
-      window.clearTimeout(minTimer);
+      recomputeRef.current = null;
       window.clearTimeout(failSafeTimer);
-      window.clearInterval(readyPoll);
     };
   }, []);
 
-  // Reset scroll to top (#about) & trigger layout recalculation once real portfolio reveals
   useEffect(() => {
     if (!portfolioReady) return;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -172,7 +226,6 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [portfolioReady]);
 
-  // Re-sync scroll & section observers the exact frame scroll-lock lifts after loader exit
   useEffect(() => {
     if (!loaderDismissed) return;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -183,7 +236,7 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [loaderDismissed]);
 
-  // Monitor exact section directly behind the bottom-right chatbot trigger
+  // Monitor exact section directly behind bottom-right chatbot trigger
   useEffect(() => {
     let rafId = 0;
 
@@ -191,7 +244,6 @@ export default function App() {
       rafId = 0;
       const btn = document.querySelector("[data-floating-chat]");
       const rect = btn?.getBoundingClientRect();
-      // Check slightly below button center (~68% down) so theme flips promptly as sections reach the button
       const triggerY =
         rect && rect.height > 0 ? rect.top + rect.height * 0.68 : window.innerHeight - 38;
 
@@ -203,7 +255,6 @@ export default function App() {
       );
       const idAtBtn = currentAtBtn?.id ?? "about";
 
-      // Light sections: projects, skills. Dark sections: about, experience, education-certificates, contact.
       const isDark =
         idAtBtn === "about" ||
         idAtBtn === "experience" ||
@@ -211,8 +262,6 @@ export default function App() {
         idAtBtn === "contact";
       setIsDarkBottom(isDark);
 
-      // Hide the bottom-right floating trigger on Hero (where main CTAs already live);
-      // reveal it smoothly once scrolling past Hero into Experience+.
       const heroEl = document.getElementById("about");
       const inAbout = heroEl
         ? heroEl.getBoundingClientRect().bottom > window.innerHeight * 0.55
@@ -228,7 +277,6 @@ export default function App() {
     document.querySelectorAll("#main-content > section").forEach((s) => observer.observe(s));
 
     update();
-    // Run synchronously on scroll so React state updates in the exact frame without rAF lag
     window.addEventListener("scroll", update, { passive: true, capture: true });
     window.addEventListener("resize", scheduleUpdate, { passive: true });
     window.addEventListener("pageshow", scheduleUpdate);
@@ -242,61 +290,75 @@ export default function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#050B12] text-[var(--text-primary)] font-sans antialiased relative selection:bg-[#00E5D4]/25 selection:text-[#00E5D4]">
-      {/* Fixed Full-Screen Token Stream / AI Boot Reveal (< 1.5s) */}
+    <div className="min-h-screen bg-[#07090D] text-[var(--text-primary)] font-sans antialiased relative selection:bg-[#00E5D4]/25 selection:text-[#00E5D4]">
+      <PrecisionCursor />
+
       {!loaderDismissed && (
-        <PortfolioLoader exiting={portfolioReady} onFinished={handleLoaderFinished} />
+        <PortfolioLoader
+          exiting={portfolioReady}
+          targetProgress={loadProgress}
+          allAssetsLoaded={allAssetsLoaded}
+          statusLabel={loadStatus}
+          onReachHundred={handleLoaderReachedHundred}
+          onFinished={handleLoaderFinished}
+        />
       )}
 
-      {/* Real Portfolio (hidden behind split dark curtain until boot completes) */}
+      <Navbar
+        revealed={portfolioReady}
+        onOpenCommandPalette={() => setCmdOpen(true)}
+      />
+
       <div
         aria-hidden={!portfolioReady}
-        className={`transition-opacity duration-300 ease-out ${
-          portfolioReady ? "opacity-100" : "opacity-0 pointer-events-none select-none"
+        className={`transition-opacity duration-[550ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          portfolioReady
+            ? "opacity-100"
+            : "opacity-0 pointer-events-none select-none"
         }`}
       >
-        {/* Sleek Dynamic Navbar adapting to theme on scroll */}
-        <Navbar revealed={portfolioReady} />
-
-        {/* Main Portfolio Narrative Sections */}
         <main id="main-content" className="relative z-10">
-          {/* 01. Dark Cyber Hero with 3D Neural SkillOrb */}
           <Hero
-            onOpenChat={openChatFromEvent}
-            chatOpen={chatOpen}
+            onOpenChat={(e) => openChatFromEvent(e)}
+            chatOpen={chatOpen || cmdOpen}
             onOrbReady={handleOrbReady}
             revealed={portfolioReady}
           />
 
-          {/* 02. Dark Industry Experience Timeline */}
-          <Experience />
+          <Experience onAskAi={openChatFromEvent} />
 
-          {/* 03. Light Ivory Projects with 3D MacBook Pro Mockup */}
-          <Projects />
+          <Projects
+            onAskAi={openChatFromEvent}
+            requestedIndex={requestedProjectIndex}
+            onClearRequestedIndex={clearRequestedProjectIndex}
+          />
 
-          {/* 04. Light Ivory Tech Stack / Skills Arsenal */}
           <Skills />
 
-          {/* 05. Dark Academic Education & Credentials */}
           <EducationCertificates />
 
-          {/* 06. Dark Contact Section */}
-          <Contact />
+          <Contact onAskAi={openChatFromEvent} />
         </main>
 
-        {/* Minimal Footer */}
         <Footer />
-
-        {/* AI Chatbot Drawer & Dynamic Floating Trigger */}
-        <ChatDrawer
-          isOpen={chatOpen}
-          onClose={() => setChatOpen(false)}
-          onOpen={openChatFromEvent}
-          origin={chatOrigin}
-          isDark={isDarkBottom}
-          isAboutSection={isAboutSection}
-        />
       </div>
+
+      <CommandPalette
+        isOpen={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onOpenChat={openChatFromEvent}
+        onSelectProject={(idx) => setRequestedProjectIndex(idx)}
+      />
+
+      <ChatDrawer
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        onOpen={(e) => openChatFromEvent(e)}
+        isDark={isDarkBottom}
+        isAboutSection={isAboutSection}
+        pendingPrompt={pendingChatPrompt}
+        onClearPendingPrompt={clearPendingChatPrompt}
+      />
     </div>
   );
 }

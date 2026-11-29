@@ -1,6 +1,23 @@
-import { useEffect, useMemo, useState } from "react";
-import { Lock, RotateCw, ChevronLeft, ChevronRight, Wifi, BatteryFull, Search } from "lucide-react";
-import { type ProjectItem } from "../data/portfolioData";
+import { Lock, Maximize2 } from "lucide-react";
+import { ProjectArchitectureDiagram, type PipelineStep, type ProjectSpecItem } from "./ProjectArchitectureDiagram";
+import { ProjectLiveScreen } from "./ProjectLiveScreens";
+
+export type ViewportMode = "preview" | "architecture" | "specs";
+
+export interface ProjectItem {
+  id: string;
+  number: string;
+  title: string;
+  badge?: string;
+  category: string;
+  tagline: string;
+  description: string;
+  technologies: string[];
+  github: string;
+  liveDemo?: string;
+  pipeline?: PipelineStep[];
+  specs?: ProjectSpecItem[];
+}
 
 export interface LaptopMockupProps {
   project?: ProjectItem;
@@ -9,6 +26,8 @@ export interface LaptopMockupProps {
   lidAngle?: number;
   openProgress?: number;
   mouseTilt?: { x: number; y: number };
+  viewMode?: ViewportMode;
+  onExpandPreview?: (project: ProjectItem) => void;
   className?: string;
 }
 
@@ -19,7 +38,8 @@ const smoothstep = (a: number, b: number, v: number) => {
 };
 
 /**
- * Silver MacBook Pro–style 3D Laptop Mockup (Fixed 90° upright showcase)
+ * Wide Silver Studio Laptop Mockup rendering crisp interactive Live UI Previews,
+ * Architecture Pipelines, and System Specs.
  */
 export function LaptopMockup({
   project,
@@ -28,28 +48,11 @@ export function LaptopMockup({
   lidAngle = 0,
   openProgress = 1,
   mouseTilt = { x: 0, y: 0 },
+  viewMode = "preview",
+  onExpandPreview,
   className = "",
 }: LaptopMockupProps) {
-  const [failedShots, setFailedShots] = useState<Record<string, boolean>>({});
   const currentProject = project ?? (projects ? projects[activeProjectIndex] : undefined);
-
-  const displayList = useMemo(
-    () => (projects ?? (currentProject ? [currentProject] : [])),
-    [projects, currentProject],
-  );
-
-  // Pre-decode project screenshots ahead of scroll transitions so frames swap with zero stutter
-  useEffect(() => {
-    displayList.forEach((p) => {
-      if (!p.screenshot) return;
-      const img = new Image();
-      img.src = p.screenshot;
-      if (typeof img.decode === "function") {
-        img.decode().catch(() => {});
-      }
-    });
-  }, [displayList]);
-
   if (!currentProject) return null;
 
   const open = clamp01(openProgress);
@@ -57,175 +60,120 @@ export function LaptopMockup({
   const parallaxY = mouseTilt.x * 6 * parallaxWeight;
   const parallaxX = -mouseTilt.y * 4 * parallaxWeight;
   const effectiveAngle = lidAngle + parallaxX;
+  const use3D = Math.abs(effectiveAngle) > 0.01 || Math.abs(parallaxY) > 0.01;
 
   const url = currentProject.liveDemo
     ? currentProject.liveDemo.replace(/^https?:\/\//, "").replace(/\/$/, "")
-    : `${currentProject.id}.app`;
+    : `gokul-r.ai/projects/${currentProject.id}`;
 
   return (
     <div
       className={`laptop-mockup-wrapper relative w-full select-none ${className}`}
-      style={{ perspective: "2200px", perspectiveOrigin: "50% 85%" }}
+      style={use3D ? { perspective: "2200px", perspectiveOrigin: "50% 85%" } : undefined}
     >
-      {/* ── Chassis (lid + hinge + base + shadow share one box) ── */}
       <div
         className="laptop-chassis relative mx-auto w-full"
-        style={{
-          transformStyle: "preserve-3d",
-          transform: `translateY(${(1 - open) * 28}px) scale(${0.95 + open * 0.05})`,
-          willChange: "transform",
-        }}
+        style={
+          use3D
+            ? {
+                transformStyle: "preserve-3d",
+                transform: `translateY(${(1 - open) * 28}px) scale(${0.95 + open * 0.05})`,
+              }
+            : undefined
+        }
       >
-        {/* ── Lid ───────────────────────────────────── */}
+        {/* Wide Lid (95% chassis width for clear large screen) */}
         <div
           data-laptop-lid
-          className="relative mx-auto w-[86%] origin-bottom"
-          style={{
-            transform: `rotateX(${effectiveAngle}deg) rotateY(${parallaxY}deg)`,
-            transformStyle: "preserve-3d",
-            willChange: "transform",
-          }}
+          className="relative mx-auto w-[96%] sm:w-[95%] origin-bottom"
+          style={
+            use3D
+              ? {
+                  transform: `rotateX(${effectiveAngle}deg) rotateY(${parallaxY}deg)`,
+                  transformStyle: "preserve-3d",
+                }
+              : undefined
+          }
         >
-          {/* Aluminium outer edge */}
+          {/* Aluminium edge */}
           <div
-            className="relative rounded-[16px] sm:rounded-[22px] p-[2px] sm:p-[3px]"
+            className="relative rounded-[14px] sm:rounded-[20px] p-[2px] sm:p-[3px]"
             style={{
               background: "linear-gradient(180deg, #e4e6ea 0%, #b8bbc2 45%, #9a9da4 100%)",
-              boxShadow: "0 1px 0 rgba(255,255,255,0.6) inset",
+              boxShadow: "0 1px 0 rgba(255,255,255,0.65) inset",
             }}
           >
-            {/* Black glass bezel */}
-            <div className="relative rounded-[14px] sm:rounded-[19px] bg-[#060607] p-[1.4%] ring-1 ring-black/60">
-              {/* Camera notch */}
-              <div className="absolute inset-x-0 top-0 z-30 mx-auto flex h-[12px] sm:h-[17px] w-[16%] items-center justify-center rounded-b-[8px] sm:rounded-b-[10px] bg-[#060607]">
-                <div className="h-[5px] w-[5px] rounded-full bg-[#14202e] ring-1 ring-[#1d2838]" />
+            {/* Dark glass bezel */}
+            <div className="relative rounded-[12px] sm:rounded-[17px] bg-[#07090D] p-[1.1%] ring-1 ring-black/60">
+              <div className="absolute inset-x-0 top-0 z-30 mx-auto flex h-[9px] sm:h-[12px] w-[12%] items-center justify-center rounded-b-[7px] bg-[#07090D]">
+                <div className="h-[3.5px] w-[3.5px] rounded-full bg-[#1a2433]" />
               </div>
 
-              {/* Display */}
-              <div className="relative flex aspect-[16/10] w-full flex-col overflow-hidden rounded-[6px] sm:rounded-[9px] bg-white">
-                {/* macOS menu bar (sits beside the notch, like a real MacBook) */}
-                <div className="flex h-[12px] sm:h-[17px] shrink-0 items-center justify-between bg-[#ececee] px-2.5 sm:px-3.5 text-[#1d1d1f]">
-                  <div className="flex items-center gap-2.5 text-[7px] sm:text-[9px] font-medium">
-                    <span className="text-[9px] sm:text-[11px] leading-none"></span>
-                    <span className="font-semibold">Safari</span>
-                    <span className="hidden sm:inline opacity-80">File</span>
-                    <span className="hidden sm:inline opacity-80">Edit</span>
-                    <span className="hidden md:inline opacity-80">View</span>
+              {/* Studio Display */}
+              <div className="relative flex aspect-[16/10] w-full flex-col overflow-hidden rounded-[6px] sm:rounded-[8px] bg-[#080C12]">
+                {/* Clean Chrome Top Strip */}
+                <div className="flex h-[24px] sm:h-[28px] shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#0D1117] px-2.5 sm:px-3.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-white/15" />
+                    <span className="size-2 rounded-full bg-white/15" />
+                    <span className="size-2 rounded-full bg-white/15" />
                   </div>
-                  <div className="flex items-center gap-2 text-[7px] sm:text-[9px] opacity-80">
-                    <Wifi size={9} />
-                    <BatteryFull size={11} />
-                    <Search size={8} className="hidden sm:block" />
-                  </div>
-                </div>
 
-                {/* Safari toolbar */}
-                <div className="flex h-[22px] sm:h-[30px] shrink-0 items-center gap-2 sm:gap-3 border-b border-black/[0.07] bg-[#f6f6f7] px-2.5 sm:px-3.5">
-                  <div className="flex items-center gap-[5px]">
-                    <span className="h-[7px] w-[7px] sm:h-[9px] sm:w-[9px] rounded-full bg-[#ff5f57]" />
-                    <span className="h-[7px] w-[7px] sm:h-[9px] sm:w-[9px] rounded-full bg-[#febc2e]" />
-                    <span className="h-[7px] w-[7px] sm:h-[9px] sm:w-[9px] rounded-full bg-[#28c840]" />
-                  </div>
-                  <div className="hidden sm:flex items-center gap-1 text-black/35">
-                    <ChevronLeft size={12} />
-                    <ChevronRight size={12} />
-                  </div>
-                  <div className="mx-auto flex min-w-0 max-w-[55%] flex-1 items-center justify-center gap-1.5 rounded-md bg-black/[0.05] px-3 py-[3px]">
-                    <Lock size={8} className="shrink-0 text-black/40" />
-                    <span className="truncate font-mono text-[8px] sm:text-[10px] text-black/60">
+                  <div className="flex items-center gap-1.5 rounded-md bg-white/[0.04] border border-white/[0.08] px-2.5 py-0.5 max-w-[60%]">
+                    <Lock size={8} className="shrink-0 text-[#00E5D4]" />
+                    <span className="truncate font-mono text-[8.5px] sm:text-[9.5px] text-[#94A3B8]">
                       {url}
                     </span>
-                    <RotateCw size={8} className="ml-auto hidden sm:block shrink-0 text-black/30" />
                   </div>
-                  <span className="rounded-full bg-[var(--accent-soft)] px-2 py-[2px] font-mono text-[7px] sm:text-[8px] font-semibold uppercase tracking-wider text-[var(--accent)]">
-                    {currentProject.liveDemo ? "Live" : "Case Study"}
-                  </span>
+
+                  {onExpandPreview ? (
+                    <button
+                      type="button"
+                      onClick={() => onExpandPreview(currentProject)}
+                      aria-label={`Expand interactive preview for ${currentProject.title}`}
+                      className="inline-flex items-center gap-1 font-mono text-[8.5px] sm:text-[9.5px] text-[#94A3B8] hover:text-[#00E5D4] transition-colors"
+                    >
+                      <Maximize2 size={10} />
+                      <span className="hidden sm:inline">Expand</span>
+                    </button>
+                  ) : (
+                    <span className="font-mono text-[8.5px] uppercase text-[#00E5D4]">
+                      {currentProject.number}
+                    </span>
+                  )}
                 </div>
 
-                {/* Screenshot stack with graceful error fallback */}
-                <div className="relative min-h-0 flex-1 bg-[#0B111A] overflow-hidden">
-                  {displayList.map((p) => {
-                    const isActive = p.id === currentProject.id;
-                    const shotFailed = Boolean(failedShots[p.id]);
-                    if (shotFailed) {
-                      return (
-                        <div
-                          key={p.id}
-                          aria-hidden={!isActive}
-                          style={{
-                            transition:
-                              "opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 540ms cubic-bezier(0.22, 1, 0.36, 1)",
-                          }}
-                          className={`absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-[#071521] via-[#0B111A] to-[#050B12] ${
-                            isActive
-                              ? "opacity-100 scale-100 z-10"
-                              : "opacity-0 scale-[1.015] pointer-events-none z-0"
-                          }`}
-                        >
-                          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#00E5D4] mb-2">
-                            {p.category}
-                          </span>
-                          <h4 className="font-heading text-base sm:text-xl font-bold text-[#F1F5F9]">
-                            {p.title}
-                          </h4>
-                          <p className="mt-1.5 text-xs text-[#A7B3C2] max-w-md">{p.tagline}</p>
-                        </div>
-                      );
-                    }
-                    return (
-                      <img
-                        key={p.id}
-                        src={p.screenshot}
-                        alt={`${p.title} — screenshot`}
-                        width={1280}
-                        height={800}
-                        srcSet={
-                          p.screenshotSmall
-                            ? `${p.screenshotSmall} 640w, ${p.screenshot} 1280w`
-                            : undefined
-                        }
-                        sizes="(max-width: 639px) 74vw, (max-width: 1023px) 62vw, 640px"
-                        loading="eager"
-                        decoding="sync"
-                        onError={() =>
-                          setFailedShots((prev) => ({ ...prev, [p.id]: true }))
-                        }
-                        aria-hidden={!isActive}
-                        style={{
-                          transition:
-                            "opacity 480ms cubic-bezier(0.22, 1, 0.36, 1), transform 540ms cubic-bezier(0.22, 1, 0.36, 1)",
-                          willChange: "opacity, transform",
-                        }}
-                        className={`absolute inset-0 block h-full w-full object-cover object-top ${
-                          isActive
-                            ? "opacity-100 scale-100 z-10"
-                            : "opacity-0 scale-[1.015] pointer-events-none z-0"
-                        }`}
-                      />
-                    );
-                  })}
+                {/* Viewport Body */}
+                <div className="relative min-h-0 flex-1 overflow-hidden">
+                  {viewMode === "preview" ? (
+                    <ProjectLiveScreen projectId={currentProject.id} />
+                  ) : (
+                    <ProjectArchitectureDiagram
+                      project={currentProject}
+                      mode={viewMode}
+                    />
+                  )}
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* ── Hinge ───────────────────────────────────── */}
+        {/* Hinge */}
         <div
-          className="relative z-10 mx-auto h-[5px] sm:h-[7px] w-[78%] rounded-b-[3px]"
+          className="relative z-10 mx-auto h-[5px] sm:h-[7px] w-[82%] rounded-b-[3px]"
           style={{ background: "linear-gradient(180deg, #2a2b2f 0%, #45474d 55%, #1c1d20 100%)" }}
         />
 
-        {/* ── Aluminium base ──────────────────────────── */}
+        {/* Base */}
         <div
-          className="relative z-20 mx-auto -mt-[1px] h-[12px] sm:h-[17px] w-full rounded-t-[3px] rounded-b-[14px] sm:rounded-b-[22px]"
+          className="relative z-20 mx-auto -mt-[1px] h-[11px] sm:h-[15px] w-full rounded-t-[3px] rounded-b-[14px] sm:rounded-b-[20px]"
           style={{
             background:
               "linear-gradient(180deg, #f3f4f6 0%, #d5d7dc 28%, #b3b6bc 70%, #8e9198 100%)",
             boxShadow: "inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -2px 3px rgba(0,0,0,0.18)",
           }}
         >
-          {/* Thumb scoop */}
           <div
             className="absolute inset-x-0 top-0 mx-auto h-[45%] w-[15%] rounded-b-[10px]"
             style={{
@@ -233,23 +181,22 @@ export function LaptopMockup({
               boxShadow: "inset 0 1px 2px rgba(0,0,0,0.25)",
             }}
           />
-          {/* Rubber feet */}
           <span className="absolute -bottom-[2px] left-[9%] h-[3px] w-[5%] rounded-full bg-[#2a2b2e]/70" />
           <span className="absolute -bottom-[2px] right-[9%] h-[3px] w-[5%] rounded-full bg-[#2a2b2e]/70" />
         </div>
 
-        {/* ── Shadows: anchored to the base, centred, no transform conflicts ── */}
+        {/* Contact Shadows */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-[3%] -bottom-[6px] h-[10px] rounded-[50%] blur-[4px]"
-          style={{ background: "rgba(0,0,0,0.35)", opacity: 0.5 + open * 0.5 }}
+          style={{ background: "rgba(0,0,0,0.26)", opacity: 0.5 + open * 0.5 }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-[4%] -bottom-[34px] h-[48px] blur-[18px]"
+          className="pointer-events-none absolute -inset-x-[4%] -bottom-[30px] h-[42px] blur-[18px]"
           style={{
             background:
-              "radial-gradient(ellipse at center, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0.12) 45%, transparent 72%)",
+              "radial-gradient(ellipse at center, rgba(15,20,25,0.20) 0%, rgba(15,20,25,0.07) 45%, transparent 72%)",
             opacity: 0.35 + open * 0.65,
           }}
         />

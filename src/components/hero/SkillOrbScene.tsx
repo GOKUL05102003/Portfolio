@@ -11,6 +11,7 @@ import {
 } from "three";
 import type { MotionValue } from "framer-motion";
 import { ORDER, type SkillId } from "./skillOrbData";
+import { resolveOrbLabelLayout, type ProjectedNodeInfo } from "./orbLabelLayout";
 
 // Which areas work together; selecting one brightens its partners
 const LINKS: [SkillId, SkillId][] = [
@@ -22,33 +23,35 @@ const LINKS: [SkillId, SkillId][] = [
   ["ret", "data"],
 ];
 
-const SHELL = 2.35;
+const SHELL = 2.38;
 const TEAL = "#00E5D4";
 const POS: Record<SkillId, Vector3> = Object.fromEntries(
   ORDER.map((id, i) => {
-    const y = 1 - ((i + 0.5) * 2) / ORDER.length;
-    const r = Math.sqrt(1 - y * y);
-    const th = i * 2.399963;
-    return [id, new Vector3(Math.sin(th) * r * SHELL, y * SHELL * 0.8, Math.cos(th) * r * SHELL)];
+    const theta = i * ((Math.PI * 2) / ORDER.length) + 0.35;
+    const band = (i % 2 === 0 ? 1 : -1) * (i % 4 < 2 ? 0.54 : 0.28);
+    const y = band * SHELL * 0.72;
+    const r = Math.sqrt(Math.max(0.25, SHELL * SHELL - y * y));
+    return [id, new Vector3(Math.sin(theta) * r, y, Math.cos(theta) * r)];
   }),
 ) as Record<SkillId, Vector3>;
 
-/* Scales the whole orbit to the canvas size, reserving room for the
-   label cards so they never leave the canvas or clip at any edge. */
+/* Scales the whole orbit to the canvas size with generous vertical & horizontal
+   clearance so all torus rings, 2x glowing nodes, and label cards stay uncropped. */
 function CameraFit() {
   const { size, camera } = useThree();
   useEffect(() => {
     if (!size.width || !size.height) return;
     camera.position.y = 0;
     const isSmall = size.width < 520;
-    const labelHalf = isSmall ? 58 : size.width < 640 ? 68 : 85; // half the widest label card, px
-    const pad = isSmall ? 8 : 12;
-    const byWidth = (size.width / 2 - labelHalf - pad) / (SHELL * 1.04);
-    const byHeight = (size.height / 2 - pad) / (SHELL * 0.94);
-    const pxPerUnit = Math.max(Math.min(byWidth, byHeight), 24);
+    const labelHalf = isSmall ? 64 : size.width < 640 ? 74 : 92;
+    const padX = isSmall ? 20 : 32;
+    const padY = isSmall ? 34 : 44;
+    const byWidth = (size.width / 2 - labelHalf - padX) / (SHELL * 1.12);
+    const byHeight = (size.height / 2 - padY) / (SHELL * 1.16);
+    const pxPerUnit = Math.max(Math.min(byWidth, byHeight), 20);
     const worldH = size.height / pxPerUnit;
     const fov = (camera as PerspectiveCamera).fov;
-    const zoom = isSmall ? 0.92 : 0.85;
+    const zoom = isSmall ? 1.05 : 0.98;
     camera.position.z = (worldH / 2 / Math.tan(MathUtils.degToRad(fov / 2))) * zoom;
     camera.updateProjectionMatrix();
   }, [size.width, size.height, camera]);
@@ -59,11 +62,13 @@ function CameraFit() {
 function Core({
   glow,
   compact,
+  reducedMotion,
 }: {
   glow: RefObject<ComponentRef<typeof MeshDistortMaterial> | null>;
   compact: boolean;
+  reducedMotion: boolean;
 }) {
-  const count = compact ? 2600 : 3200;
+  const count = compact ? 1600 : 2200;
   const pts = useMemo(() => {
     const a = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
@@ -86,30 +91,30 @@ function Core({
           <bufferAttribute attach="attributes-position" args={[pts, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          size={0.026}
+          size={0.028}
           color="#00C8FF"
           sizeAttenuation
           transparent
-          opacity={0.88}
+          opacity={0.9}
           depthWrite={false}
         />
       </points>
       <mesh>
-        <icosahedronGeometry args={[1.75, 2]} />
+        <icosahedronGeometry args={[1.64, 2]} />
         <meshBasicMaterial wireframe color="#ffffff" transparent opacity={0.14} />
       </mesh>
-      <Float speed={1.8} floatIntensity={0.2}>
+      <Float speed={reducedMotion ? 0 : 1.8} floatIntensity={reducedMotion ? 0 : 0.2}>
         <mesh>
-          <sphereGeometry args={[1.22, compact ? 40 : 64, compact ? 32 : 48]} />
+          <sphereGeometry args={[1.08, compact ? 28 : 40, compact ? 22 : 32]} />
           <MeshDistortMaterial
             ref={glow}
             color="#005850"
             emissive="#00E5D4"
             emissiveIntensity={0.85}
-            roughness={0.15}
+            roughness={0.16}
             metalness={0.4}
-            distort={0.06}
-            speed={1.5}
+            distort={reducedMotion ? 0 : 0.055}
+            speed={reducedMotion ? 0 : 1.4}
           />
         </mesh>
       </Float>
@@ -123,10 +128,10 @@ interface NodeProps {
   st: "sel" | "rel" | "dim";
   pick: (id: SkillId) => void;
   hover: (id: SkillId | null) => void;
-  labels: RefObject<Partial<Record<SkillId, HTMLDivElement>>>;
+  projMap: RefObject<Partial<Record<SkillId, ProjectedNodeInfo>>>;
 }
 
-function Node({ id, st, pick, hover, labels }: NodeProps) {
+function Node({ id, st, pick, hover, projMap }: NodeProps) {
   const pos = POS[id];
   const dot = useRef<Mesh>(null);
   const halo = useRef<Mesh>(null);
@@ -149,22 +154,22 @@ function Node({ id, st, pick, hover, labels }: NodeProps) {
     }
     halo.current.scale.setScalar(sel ? 1 + Math.sin(s.clock.elapsedTime * 3) * 0.12 : 1);
 
-    const label = labels.current[id];
-    if (label) {
-      dot.current.getWorldPosition(v);
-      const projection = projected.copy(v);
-      projection.y += 0.35;
-      projection.project(s.camera);
+    dot.current.getWorldPosition(v);
+    const projection = projected.copy(v);
+    projection.project(s.camera);
 
-      // Facing check relative to camera position so it works when dragged/rotated in 3D
-      const camDist = s.camera.position.distanceTo(v);
-      const centerDist = s.camera.position.length();
-      const facing = MathUtils.clamp((centerDist - camDist + 0.8) / 1.5, 0, 1);
-      const inFrame = Math.abs(projection.x) <= 1.03 && Math.abs(projection.y) <= 1.03;
-      label.style.visibility = inFrame && facing > 0.35 ? "visible" : "hidden";
-      label.style.opacity = String(facing);
-      label.style.transform = `translate3d(${((projection.x + 1) * s.size.width) / 2}px, ${((1 - projection.y) * s.size.height) / 2}px, 0) translate(-50%, -50%)`;
-    }
+    const camDist = s.camera.position.distanceTo(v);
+    const centerDist = s.camera.position.length();
+    const facing = MathUtils.clamp((centerDist - camDist + 0.8) / 1.5, 0, 1);
+    const inFrame = Math.abs(projection.x) <= 1.03 && Math.abs(projection.y) <= 1.03;
+
+    projMap.current[id] = {
+      x: ((projection.x + 1) * s.size.width) / 2,
+      y: ((1 - projection.y) * s.size.height) / 2,
+      facing,
+      inFrame,
+      priority: sel ? 10 : facing,
+    };
 
     // Data pulse flowing from the node into the core
     const t = (s.clock.elapsedTime * 0.35 + ORDER.indexOf(id) * 0.13) % 1;
@@ -237,19 +242,21 @@ interface SceneProps {
   mx: MotionValue<number>;
   my: MotionValue<number>;
   isMobile: boolean;
-  labels: NodeProps["labels"];
+  reducedMotion: boolean;
+  labels: RefObject<Partial<Record<SkillId, HTMLDivElement>>>;
 }
 
 const normalizeAngle = (a: number) => {
   return ((((a + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
 };
 
-function Scene({ sel, active, pick, hover, mx, my, isMobile, labels }: SceneProps) {
+function Scene({ sel, active, pick, hover, mx, my, isMobile, reducedMotion, labels }: SceneProps) {
   const { gl } = useThree();
   const root = useRef<Group>(null);
   const inner = useRef<Group>(null);
   const shell = useRef<Group>(null);
   const glow = useRef<ComponentRef<typeof MeshDistortMaterial>>(null);
+  const projMap = useRef<Partial<Record<SkillId, ProjectedNodeInfo>>>({});
   const bump = useRef(0);
 
   // Direct orb rotation state (mouse drag + dynamic shortest-turn node alignment)
@@ -385,9 +392,9 @@ function Scene({ sel, active, pick, hover, mx, my, isMobile, labels }: SceneProp
       }
     }
 
-    // Cursor parallax tilt (smoothed)
-    const tx = (myVal - 0.5) * 0.25;
-    const ty = -(myVal - 0.5) * 0.15;
+    // Subtle damped parallax tilt that keeps orb safely inside vertical frame
+    const tx = (myVal - 0.5) * 0.2;
+    const ty = -(myVal - 0.5) * 0.08;
     root.current.rotation.x += (tx - root.current.rotation.x) * damp;
     root.current.position.y += (ty - root.current.position.y) * damp;
 
@@ -415,6 +422,11 @@ function Scene({ sel, active, pick, hover, mx, my, isMobile, labels }: SceneProp
         0.1,
       );
     }
+
+    // Resolve collision-free DOM label layout after nodes project this frame
+    if (labels.current) {
+      resolveOrbLabelLayout(labels.current, projMap.current, s.size.width, s.size.height, active);
+    }
   });
 
   const linked = (id: SkillId) =>
@@ -428,19 +440,19 @@ function Scene({ sel, active, pick, hover, mx, my, isMobile, labels }: SceneProp
       <ambientLight intensity={0.5} />
       <pointLight position={[4, 3, 4]} intensity={40} color="#00E5D4" />
       <group ref={inner} scale={0.92}>
-        <Core glow={glow} compact={isMobile} />
+        <Core glow={glow} compact={isMobile} reducedMotion={reducedMotion} />
       </group>
       <group ref={shell}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[SHELL, 0.006, 6, isMobile ? 64 : 120]} />
+          <torusGeometry args={[SHELL, 0.006, 6, isMobile ? 64 : 100]} />
           <meshBasicMaterial color="#ffffff" transparent opacity={0.12} />
         </mesh>
         <mesh rotation={[1.15, 0.5, 0]}>
-          <torusGeometry args={[SHELL, 0.006, 6, isMobile ? 64 : 120]} />
+          <torusGeometry args={[SHELL, 0.006, 6, isMobile ? 64 : 100]} />
           <meshBasicMaterial color="#00E5D4" transparent opacity={0.22} />
         </mesh>
         {ORDER.map((id) => (
-          <Node key={id} id={id} st={stOf(id)} pick={handlePick} hover={hover} labels={labels} />
+          <Node key={id} id={id} st={stOf(id)} pick={handlePick} hover={hover} projMap={projMap} />
         ))}
       </group>
     </group>
@@ -448,46 +460,37 @@ function Scene({ sel, active, pick, hover, mx, my, isMobile, labels }: SceneProp
 }
 
 function Monitor({
-  compact,
   onReady,
   onFailure,
 }: {
-  compact: boolean;
   onReady: () => void;
-  onFailure: () => void;
+  onFailure?: () => void;
 }) {
   const { gl } = useThree();
-  const frames = useRef(0);
-  const elapsed = useRef(0);
-  const slowWindows = useRef(0);
   const ready = useRef(false);
 
   useEffect(() => {
     const canvas = gl.domElement;
-    canvas.addEventListener("webglcontextlost", onFailure);
-    return () => canvas.removeEventListener("webglcontextlost", onFailure);
-  }, [gl, onFailure]);
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      onFailure?.();
+    };
+    const handleContextRestored = () => {
+      onReady();
+    };
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+    canvas.addEventListener("webglcontextrestored", handleContextRestored);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
+    };
+  }, [gl, onReady, onFailure]);
 
-  useFrame((_state, delta) => {
+  useFrame(() => {
     if (!ready.current) {
       ready.current = true;
       onReady();
     }
-    if (!compact) return;
-    if (delta > 0.25) {
-      frames.current = 0;
-      elapsed.current = 0;
-      slowWindows.current = 0;
-      return;
-    }
-    frames.current++;
-    elapsed.current += delta;
-    if (elapsed.current < 1.5) return;
-
-    slowWindows.current = frames.current / elapsed.current < 24 ? slowWindows.current + 1 : 0;
-    frames.current = 0;
-    elapsed.current = 0;
-    if (slowWindows.current >= 2) onFailure();
   });
 
   return null;
@@ -501,12 +504,13 @@ export default function SkillOrbScene({
 }: SceneProps & {
   running: boolean;
   onReady: () => void;
-  onFailure: () => void;
+  onFailure?: () => void;
 }) {
   return (
     <Canvas
       camera={{ position: [0, 0, 8.2], fov: 44 }}
-      dpr={scene.isMobile ? [1, 1.5] : [1, 1.75]}
+      dpr={scene.isMobile ? [1, 1.35] : [1, 1.5]}
+      gl={{ antialias: true, alpha: true }}
       frameloop={running ? "always" : "never"}
       resize={{ offsetSize: true, scroll: false }}
       style={{
@@ -518,7 +522,7 @@ export default function SkillOrbScene({
     >
       <CameraFit />
       <Scene {...scene} />
-      <Monitor compact={scene.isMobile} onReady={onReady} onFailure={onFailure} />
+      <Monitor onReady={onReady} onFailure={onFailure} />
     </Canvas>
   );
 }

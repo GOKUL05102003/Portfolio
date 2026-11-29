@@ -1,247 +1,343 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 
-const TARGET_NAME = "GOKUL R";
-const CIPHER_POOL = "#@9$k!_&7X%q2*mV^";
-
 interface PortfolioLoaderProps {
+  targetProgress: number;
+  allAssetsLoaded: boolean;
+  statusLabel: string;
   exiting: boolean;
+  onReachHundred: () => void;
   onFinished: () => void;
 }
 
+const CONSTELLATION_NODES = [
+  { id: "RAG", angle: -90, threshold: 1 },
+  { id: "LLM", angle: -30, threshold: 17 },
+  { id: "MCP", angle: 30, threshold: 34 },
+  { id: "STT", angle: 90, threshold: 50 },
+  { id: "TTS", angle: 150, threshold: 67 },
+  { id: "CV", angle: 210, threshold: 84 },
+];
+
+const MIN_LOADER_MS = 1500;
+const COMPLETE_HOLD_MS = 280;
+
 /**
- * Fast "Token Stream / AI Boot" Reveal (< 1.5s):
- * 0.0s - 0.4s: Cyan terminal cursor blinks once and cipher-scrambles into GOKUL R
- * 0.4s - 0.9s: Thin cyan progress line sweeps left-to-right, lighting up AI ENGINEER & SOFTWARE DEVELOPER
- * 0.9s - 1.3s: "G" scales & glides smoothly to the top-left navbar G badge as the dark curtain splits open
+ * Kinetic Full-Site Neural Constellation Preloader:
+ * - Synchronizes numeric %, 360° SVG arc, and 6 domain nodes 1:1 on requestAnimationFrame
+ * - Guarantees minimum 1.5s choreographed boot AND waits for all full-page assets
+ * - Unlocks via central shockwave pulse, horizontal laser seam split, and dual bevel shutters
  */
-export function PortfolioLoader({ exiting, onFinished }: PortfolioLoaderProps) {
+export function PortfolioLoader({
+  targetProgress,
+  allAssetsLoaded,
+  statusLabel,
+  exiting,
+  onReachHundred,
+  onFinished,
+}: PortfolioLoaderProps) {
   const prefersReducedMotion = useReducedMotion();
-  const [stage, setStage] = useState<"blink" | "decode" | "sweep">(() =>
-    prefersReducedMotion ? "sweep" : "blink",
-  );
-  const [chars, setChars] = useState<string[]>(() =>
-    prefersReducedMotion ? TARGET_NAME.split("") : "#G9@k!_".split(""),
-  );
-  const [lockedCount, setLockedCount] = useState(() =>
-    prefersReducedMotion ? TARGET_NAME.length : 0,
-  );
-  const gRef = useRef<HTMLSpanElement>(null);
+  const [displayProgress, setDisplayProgress] = useState(0);
+  const [completedBurst, setCompletedBurst] = useState(false);
 
-  // Stage 1 & 2 choreography (0.0s -> 0.4s cipher decode, 0.4s -> 0.9s cyan progress sweep)
+  const targetRef = useRef(targetProgress);
+  const assetsReadyRef = useRef(allAssetsLoaded);
+  const reachedHundredRef = useRef(false);
+  const visualPctRef = useRef(0);
+
+  targetRef.current = targetProgress;
+  assetsReadyRef.current = allAssetsLoaded;
+
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    const startTime = performance.now();
+    let rafId = 0;
+    let holdTimer = 0;
 
-    let intervalId = 0;
-    const blinkTimer = window.setTimeout(() => {
-      setStage("decode");
-      let step = 0;
-      const totalSteps = 10; // ~280ms decode after 120ms blink => ~400ms total
+    const frame = (now: number) => {
+      const elapsed = now - startTime;
+      const minTimelinePct = Math.min(100, (elapsed / MIN_LOADER_MS) * 100);
+      const readyNow = assetsReadyRef.current && elapsed >= MIN_LOADER_MS;
+      const desiredPct = readyNow
+        ? 100
+        : Math.min(95, minTimelinePct, Math.max(8, targetRef.current));
 
-      intervalId = window.setInterval(() => {
-        step += 1;
-        const resolved = Math.floor((step / totalSteps) * TARGET_NAME.length);
-        setLockedCount(resolved);
-        setChars(
-          TARGET_NAME.split("").map((ch, idx) => {
-            if (idx < resolved || ch === " ") return ch;
-            const randIdx = (idx * 7 + step * 3 + Math.floor(Math.random() * 11)) % CIPHER_POOL.length;
-            return CIPHER_POOL[randIdx];
-          }),
-        );
+      const stepRate = readyNow ? 0.24 : 0.15;
+      const next =
+        desiredPct - visualPctRef.current < 0.25 && readyNow
+          ? 100
+          : visualPctRef.current + Math.max(0, desiredPct - visualPctRef.current) * stepRate;
 
-        if (step >= totalSteps) {
-          window.clearInterval(intervalId);
-          setLockedCount(TARGET_NAME.length);
-          setChars(TARGET_NAME.split(""));
-          setStage("sweep");
-        }
-      }, 28);
-    }, 120);
+      visualPctRef.current = Math.min(100, Math.max(visualPctRef.current, next));
+      setDisplayProgress(visualPctRef.current);
+
+      if (readyNow && visualPctRef.current >= 99.85 && !reachedHundredRef.current) {
+        visualPctRef.current = 100;
+        setDisplayProgress(100);
+        setCompletedBurst(true);
+        reachedHundredRef.current = true;
+        holdTimer = window.setTimeout(() => {
+          onReachHundred();
+        }, COMPLETE_HOLD_MS);
+        return;
+      }
+
+      rafId = requestAnimationFrame(frame);
+    };
+
+    rafId = requestAnimationFrame(frame);
 
     return () => {
-      window.clearTimeout(blinkTimer);
-      window.clearInterval(intervalId);
+      cancelAnimationFrame(rafId);
+      if (holdTimer) window.clearTimeout(holdTimer);
     };
-  }, [prefersReducedMotion]);
+  }, [onReachHundred]);
 
-  // Stage 3 choreography (0.9s -> 1.34s): glide "G" into the top-left navbar badge & open split curtains
   useEffect(() => {
     if (!exiting) return;
-
-    if (!prefersReducedMotion) {
-      const raf = requestAnimationFrame(() => {
-        const gEl = gRef.current;
-        const navBadge = document.querySelector("[data-nav-brand-g]");
-        if (gEl && navBadge) {
-          const from = gEl.getBoundingClientRect();
-          const to = navBadge.getBoundingClientRect();
-          const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-          const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-          const scale = Math.max(0.28, Math.min(0.56, (to.height * 0.56) / Math.max(1, from.height)));
-          gEl.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${scale})`;
-        }
-      });
-      const doneTimer = window.setTimeout(() => {
-        onFinished();
-      }, 430);
-      return () => {
-        cancelAnimationFrame(raf);
-        window.clearTimeout(doneTimer);
-      };
-    }
-
-    const reducedTimer = window.setTimeout(() => {
+    const delay = prefersReducedMotion ? 260 : 680;
+    const doneTimer = window.setTimeout(() => {
       onFinished();
-    }, 220);
-    return () => window.clearTimeout(reducedTimer);
+    }, delay);
+    return () => window.clearTimeout(doneTimer);
   }, [exiting, onFinished, prefersReducedMotion]);
 
-  const showLine = stage === "sweep";
+  const cx = 140;
+  const cy = 140;
+  const orbitR = 96;
+  const circumference = 2 * Math.PI * orbitR;
+  const roundedPct = Math.min(100, Math.max(0, Math.round(displayProgress)));
+  const exactOffset = (1 - displayProgress / 100) * circumference;
 
   return (
     <div
       role="status"
       aria-live="polite"
-      aria-label="Gokul's Portfolio is booting"
-      className="fixed inset-0 z-[9999] h-[100dvh] w-screen overflow-hidden overscroll-none select-none pointer-events-auto"
+      aria-label="Loading Gokul R Portfolio"
+      className={`fixed inset-0 z-[9999] h-[100dvh] w-screen overflow-hidden overscroll-none select-none ${
+        exiting ? "pointer-events-none" : "pointer-events-auto"
+      }`}
     >
-      {/* Top Dark Curtain */}
+      {/* Top Kinetic Shutter */}
       <div
         aria-hidden="true"
-        className={`absolute inset-x-0 top-0 h-1/2 bg-[#060b14] transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`absolute inset-x-0 top-0 h-1/2 bg-[#07090D] transition-transform duration-[640ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
           exiting ? "-translate-y-full" : "translate-y-0"
         }`}
       >
+        <div className="absolute inset-0 obsidian-grid-bg opacity-55" />
+        {/* Architectural Corner Frame Top */}
+        <div className="hidden sm:flex items-center justify-between px-8 pt-6 font-mono text-[10px] uppercase tracking-[0.2em] text-[#64748B]">
+          <span className="inline-flex items-center gap-2">
+            <span className="size-1.5 rounded-full bg-[#00E5D4] animate-pulse" />
+            SYS.BOOT // GOKUL.AI
+          </span>
+          <span className="tabular-nums text-[#94A3B8]">
+            SYNC {String(roundedPct).padStart(3, "0")}%
+          </span>
+        </div>
+        {/* Glowing Seam Edge */}
         <div
-          className="absolute inset-0 opacity-60"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(0, 229, 212, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 212, 0.03) 1px, transparent 1px)",
-            backgroundSize: "52px 52px",
-          }}
-        />
-        <div
-          className={`absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#00E5D4]/60 to-transparent transition-opacity duration-200 ${
-            exiting ? "opacity-100" : "opacity-0"
+          className={`absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-transparent via-[#00E5D4] to-transparent transition-all duration-300 ${
+            exiting ? "opacity-100 scale-x-100" : completedBurst ? "opacity-90 scale-x-100" : "opacity-25 scale-x-50"
           }`}
         />
       </div>
 
-      {/* Bottom Dark Curtain */}
+      {/* Bottom Kinetic Shutter */}
       <div
         aria-hidden="true"
-        className={`absolute inset-x-0 bottom-0 h-1/2 bg-[#060b14] transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`absolute inset-x-0 bottom-0 h-1/2 bg-[#07090D] transition-transform duration-[640ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
           exiting ? "translate-y-full" : "translate-y-0"
         }`}
       >
+        <div className="absolute inset-0 obsidian-grid-bg opacity-55" />
         <div
-          className="absolute inset-0 opacity-60"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(0, 229, 212, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 229, 212, 0.03) 1px, transparent 1px)",
-            backgroundSize: "52px 52px",
-          }}
-        />
-        <div
-          className={`absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#00E5D4]/60 to-transparent transition-opacity duration-200 ${
-            exiting ? "opacity-100" : "opacity-0"
+          className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#38BDF8] to-transparent transition-all duration-300 ${
+            exiting ? "opacity-100 scale-x-100" : completedBurst ? "opacity-90 scale-x-100" : "opacity-25 scale-x-50"
           }`}
         />
+        <div className="hidden sm:flex items-center justify-between px-8 pb-6 pt-[calc(50vh-3.5rem)] font-mono text-[10px] uppercase tracking-[0.2em] text-[#64748B]">
+          <span>VOICE AI · HYBRID RAG · MCP</span>
+          <span>CHENNAI // IN</span>
+        </div>
       </div>
 
-      {/* Subtle Ambient Radial Glow */}
+      {/* Center Laser Seam Flash + Bioluminescent Radial Burst */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,229,212,0.11)_0%,rgba(0,200,255,0.03)_42%,transparent_70%)] transition-opacity duration-300 ${
-          exiting ? "opacity-0" : "opacity-100"
+        className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-gradient-to-r from-transparent via-[#2DFCE9] to-transparent transition-all duration-500 ${
+          exiting ? "opacity-0 scale-x-150" : completedBurst ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
+        }`}
+      />
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,229,212,0.16)_0%,rgba(56,189,248,0.05)_42%,transparent_68%)] transition-all duration-500 ${
+          exiting ? "opacity-0 scale-125" : completedBurst ? "opacity-100 scale-105" : "opacity-90 scale-100"
         }`}
       />
 
-      {/* Centered Boot Terminal Readout */}
-      <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6 text-center">
-        <div className="flex flex-col items-center">
-          {/* Name Scramble / Cursor Row */}
-          <div className="flex items-center justify-center font-mono font-black tracking-[0.12em] sm:tracking-[0.16em] text-[clamp(2rem,6vw,4.5rem)] leading-none">
-            {stage === "blink" ? (
-              <span
-                aria-hidden="true"
-                className="inline-block w-[0.55ch] h-[1em] bg-[#00E5D4] shadow-[0_0_18px_rgba(0,229,212,0.85)] animate-pulse"
-              />
-            ) : (
-              <>
-                <span
-                  ref={gRef}
-                  style={{
-                    transition:
-                      "transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease-out",
-                    willChange: "transform, opacity",
-                  }}
-                  className={`inline-block origin-center ${
-                    lockedCount >= 1
-                      ? "bg-gradient-to-br from-[#00E5D4] to-[#00C8FF] bg-clip-text text-transparent drop-shadow-[0_0_18px_rgba(0,229,212,0.35)]"
-                      : "text-[#00E5D4]"
-                  } ${exiting ? "opacity-80" : "opacity-100"}`}
-                >
-                  {chars[0]}
-                </span>
-
-                <span
-                  className={`inline-flex transition-[opacity,filter] duration-200 ease-out ${
-                    exiting ? "opacity-0 blur-[4px]" : "opacity-100 blur-0"
-                  }`}
-                >
-                  {chars.slice(1).map((ch, idx) => {
-                    const charIndex = idx + 1;
-                    const isLocked = charIndex < lockedCount;
-                    return (
-                      <span
-                        key={charIndex}
-                        className={`${ch === " " ? "w-[0.45ch]" : "inline-block"} ${
-                          isLocked ? "text-[#F1F5F9]" : "text-[#00E5D4]/85"
-                        }`}
-                      >
-                        {ch === " " ? "\u00A0" : ch}
-                      </span>
-                    );
-                  })}
-                  <span
-                    aria-hidden="true"
-                    className={`ml-1.5 inline-block w-[0.42ch] h-[0.95em] self-center bg-[#00E5D4] shadow-[0_0_14px_rgba(0,229,212,0.75)] ${
-                      stage === "sweep" ? "animate-pulse" : ""
-                    }`}
-                  />
-                </span>
-              </>
-            )}
-          </div>
-
-          {/* 0.4s - 0.9s: Thin Cyan Progress Sweep + Monospace Title */}
-          <div
-            className={`mt-5 sm:mt-6 flex flex-col items-center gap-3.5 transition-[opacity,filter] duration-200 ease-out ${
-              exiting ? "opacity-0 blur-[4px]" : "opacity-100 blur-0"
-            }`}
-          >
-            {/* Progress Track Sweeping Left-to-Right */}
-            <div className="w-[min(78vw,320px)] sm:w-[380px] h-[2px] rounded-full bg-white/[0.08] overflow-hidden">
-              <div
-                className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#00E5D4] via-[#00C8FF] to-sky-300 shadow-[0_0_14px_rgba(0,229,212,0.85)] transition-transform duration-[460ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-                style={{ transform: showLine ? "scaleX(1)" : "scaleX(0)" }}
-              />
-            </div>
-
-            {/* Subtle Monospace Role Illumination */}
-            <p
-              className={`font-mono text-[10px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.28em] transition-[opacity,color,transform] duration-[420ms] ease-out ${
-                showLine
-                  ? "opacity-100 translate-y-0 text-[#CBD5E1]"
-                  : "opacity-0 translate-y-1 text-[#64748B]"
+      {/* Center Neural Constellation Core Stage */}
+      <div
+        className={`relative z-10 flex h-full w-full flex-col items-center justify-center px-6 text-center transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          exiting ? "opacity-0 scale-110" : "opacity-100 scale-100"
+        }`}
+      >
+        <div className="relative size-60 sm:size-72 flex items-center justify-center">
+          {/* Expanding Shockwave Halo at 100% */}
+          {completedBurst && (
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-2 rounded-full border-2 border-[#00E5D4]/65 transition-all duration-500 ${
+                exiting ? "scale-150 opacity-0" : "scale-105 opacity-75"
               }`}
-            >
-              <span className={showLine ? "text-[#00E5D4]" : ""}>AI Engineer</span>
-              {" & "}
-              <span>Software Developer</span>
-            </p>
+            />
+          )}
+
+          <svg
+            viewBox="0 0 280 280"
+            className="size-full overflow-visible"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="synapseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#2DFCE9" />
+                <stop offset="100%" stopColor="#38BDF8" />
+              </linearGradient>
+            </defs>
+
+            {/* Outer rotating radar ring */}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={124}
+              fill="none"
+              stroke="rgba(0, 229, 212, 0.2)"
+              strokeWidth="1"
+              strokeDasharray="4 7"
+              className={prefersReducedMotion ? "" : "origin-center animate-[spin_22s_linear_infinite]"}
+            />
+
+            {/* Counter-rotating inner calibration ticks */}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={74}
+              fill="none"
+              stroke="rgba(56, 189, 248, 0.16)"
+              strokeWidth="1"
+              strokeDasharray="2 8"
+              className={prefersReducedMotion ? "" : "origin-center animate-[spin_14s_linear_infinite_reverse]"}
+            />
+
+            {/* Orbit base path */}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={orbitR}
+              fill="none"
+              stroke="rgba(255, 255, 255, 0.08)"
+              strokeWidth="1.5"
+            />
+
+            {/* Exact 1:1 Synchronized Progress Arc */}
+            <circle
+              cx={cx}
+              cy={cy}
+              r={orbitR}
+              fill="none"
+              stroke="url(#synapseGrad)"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+              transform={`rotate(-90 ${cx} ${cy})`}
+              strokeDasharray={circumference}
+              strokeDashoffset={exactOffset}
+            />
+
+            {/* Hexagon Core Frame */}
+            <polygon
+              points={`${cx},${cy - 44} ${cx + 38},${cy - 22} ${cx + 38},${cy + 22} ${cx},${cy + 44} ${cx - 38},${cy + 22} ${cx - 38},${cy - 22}`}
+              fill="rgba(13, 17, 23, 0.94)"
+              stroke={roundedPct === 100 ? "#2DFCE9" : "rgba(0, 229, 212, 0.5)"}
+              strokeWidth={roundedPct === 100 ? "2" : "1.6"}
+            />
+
+            {/* Connected Synapses & Skill Nodes */}
+            {CONSTELLATION_NODES.map((node) => {
+              const rad = (node.angle * Math.PI) / 180;
+              const nx = cx + Math.cos(rad) * orbitR;
+              const ny = cy + Math.sin(rad) * orbitR;
+              const lit = displayProgress >= node.threshold;
+
+              return (
+                <g key={node.id}>
+                  <line
+                    x1={cx}
+                    y1={cy}
+                    x2={nx}
+                    y2={ny}
+                    stroke={lit ? "#00E5D4" : "rgba(255,255,255,0.08)"}
+                    strokeWidth={lit ? "1.6" : "1"}
+                    strokeDasharray={lit ? "none" : "2 4"}
+                  />
+                  <circle
+                    cx={nx}
+                    cy={ny}
+                    r={lit ? 17.5 : 14}
+                    fill={lit ? "#0C252D" : "#0D1117"}
+                    stroke={lit ? "#00E5D4" : "rgba(255,255,255,0.16)"}
+                    strokeWidth={lit ? "1.9" : "1"}
+                  />
+                  <text
+                    x={nx}
+                    y={ny + 3.5}
+                    textAnchor="middle"
+                    fill={lit ? "#2DFCE9" : "#64748B"}
+                    fontSize="9"
+                    fontWeight="700"
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {node.id}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Center Core Emblem + Exact Live Percentage */}
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span className="font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-[#2DFCE9] via-[#00D2FF] to-[#60A5FA]">
+              G
+            </span>
+            <span className="mt-0.5 font-mono text-[11px] font-bold text-[#F5F3EE] tabular-nums">
+              {roundedPct}%
+            </span>
+          </div>
+        </div>
+
+        {/* Name & Creative Subtitle */}
+        <div className="mt-3 space-y-1.5">
+          <h1 className="font-heading text-xl sm:text-2xl font-bold tracking-[0.12em] text-[#F5F3EE] uppercase">
+            Gokul R
+          </h1>
+          <p className="font-mono text-[10.5px] sm:text-xs uppercase tracking-[0.2em] text-[#00E5D4]">
+            Think Beyond Limits · Engineer Beyond Expectations
+          </p>
+        </div>
+
+        {/* Live Telemetry Step Indicator */}
+        <div className="mt-5 w-[min(82vw,350px)] space-y-2">
+          <div className="flex items-center justify-between rounded-xl border border-white/[0.1] bg-[#0D1117]/95 px-3.5 py-2 font-mono text-[10px] shadow-lg">
+            <span className="inline-flex items-center gap-2 text-[#CBD5E1] truncate">
+              <span
+                className={`size-1.5 rounded-full shrink-0 ${
+                  roundedPct === 100 ? "bg-emerald-400" : "bg-[#00E5D4] animate-pulse"
+                }`}
+              />
+              <span className="truncate">{roundedPct === 100 ? "Neural Workspace Ready" : statusLabel}</span>
+            </span>
+            <span className="text-[#00E5D4] font-bold tabular-nums shrink-0 ml-2">
+              {roundedPct === 100 ? "100% READY" : `${roundedPct}%`}
+            </span>
           </div>
         </div>
       </div>

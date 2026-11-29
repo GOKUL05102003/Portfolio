@@ -8,20 +8,33 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        heading: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        heading: ['"Space Grotesk"', 'Inter', 'system-ui', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
       colors: {
+        obsidian: {
+          DEFAULT: '#07090D',
+          surface: '#0D1117',
+          card: '#121821',
+          elevated: '#171F2B',
+        },
+        stone: {
+          paper: '#F6F4EF',
+          warm: '#EAE6DD',
+          ink: '#0F1419',
+          muted: '#57534E',
+        },
         cinematic: {
-          main: '#050B12',
-          navy: '#08131F',
-          card: '#0B1824',
+          main: '#07090D',
+          navy: '#0D1117',
+          card: '#121821',
           teal: '#00E5D4',
-          cyan: '#00C8FF',
-          text: '#F1F5F9',
-          muted: '#A7B3C2',
-          border: 'rgba(0, 229, 212, 0.15)',
+          cyan: '#38BDF8',
+          text: '#F5F3EE',
+          muted: '#94A3B8',
+          border: 'rgba(255, 255, 255, 0.08)',
         }
       },
       animation: {
